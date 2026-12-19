@@ -1,0 +1,52 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 842] /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>
+endobj
+4 0 obj
+<< /Length 913 >>
+stream
+BT /F1 11 Tf 50 780 Td 16 TL
+(ACME Corp Employee Handbook \(Excerpt\)) Tj T*
+() Tj T*
+(LEAVE POLICY) Tj T*
+(- Full-time employees get 20 days of paid annual leave per year.) Tj T*
+(- Up to 5 unused days may be carried forward to the next year.) Tj T*
+(- Leave of more than 5 consecutive days needs manager approval.) Tj T*
+() Tj T*
+(PURCHASE POLICY) Tj T*
+(- Purchases under $1,000 can be approved by the team lead.) Tj T*
+(- Purchases from $1,000 to $5,000 need department head approval.) Tj T*
+(- Purchases above $5,000 need finance director approval and 3 vendor quotes.) Tj T*
+() Tj T*
+(EXPENSE POLICY) Tj T*
+(- Meal allowance while travelling is $50 per day.) Tj T*
+(- Expense claims must be submitted within 30 days with receipts.) Tj T*
+() Tj T*
+(REMOTE WORK POLICY) Tj T*
+(- Employees may work remotely up to 3 days per week.) Tj T*
+(- Working remotely from another country requires HR approval.) Tj T*
+ET
+endstream
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+xref
+0 6
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000241 00000 n 
+0000001205 00000 n 
+trailer
+<< /Size 6 /Root 1 0 R >>
+startxref
+1275
+%%EOF

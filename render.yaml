@@ -1,0 +1,23 @@
+services:
+  - type: web
+    name: intelliflow
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    envVars:
+      - key: GROQ_API_KEY
+        sync: false
+      - key: APPROVER_USERS
+        sync: false
+      - key: DB_PATH
+        value: /var/data/app.db
+      - key: CHROMA_DIR
+        value: /var/data/chroma
+      - key: UPLOAD_DIR
+        value: /var/data/uploads
+      - key: FRONTEND_DIST_DIR
+        value: /app/frontend/dist
+      - key: HF_HOME
+        value: /var/data/huggingface
