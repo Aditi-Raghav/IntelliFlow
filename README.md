@@ -60,6 +60,17 @@ flowchart LR
 
 For a quick read-only tool example, ask for the latest USD to EUR reference exchange rate. The result includes its observation date and comes from Frankfurter.
 
+### Workspace Overview
+<img width="2844" height="1625" alt="image" src="https://github.com/user-attachments/assets/e069e3b9-28fa-4de2-8661-e0a354d849d1" />
+
+### Request Workflow
+<img width="2868" height="1618" alt="image" src="https://github.com/user-attachments/assets/23c9dcd8-6f69-4657-94f3-3f49dddabbb2" />
+
+### Policy Management
+<img width="2865" height="1604" alt="image" src="https://github.com/user-attachments/assets/ed6d6c3c-7a54-4f98-9dab-f90065f94b70" />
+
+
+
 ## Run locally
 
 ### Requirements
