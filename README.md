@@ -2,74 +2,157 @@
 
 ### Intelligent Workflows. Autonomous Execution.
 
-An agentic AI platform for enterprise workflow automation.
+**An agentic AI platform for enterprise workflow automation**
 
-Request → LLM plan → RAG over PDFs + business tools → **human approval for sensitive actions** → cited answer
-with hallucination check. One agent, no frameworks.
+IntelliFlow turns a business request into a clear, multi-step workflow. It can search company documents, check business rules, use connected tools, and prepare a response with citations. Sensitive actions pause for a human approver before they run.
 
-## Run it (two terminals)
+> **Live demo:** [intelliflow-pcmi.onrender.com](https://intelliflow-pcmi.onrender.com) · **Source:** [Aditi-Raghav/IntelliFlow](https://github.com/Aditi-Raghav/IntelliFlow)
 
-**Backend** (Python 3.10+)
+## How it works
+
+```mermaid
+flowchart LR
+    A[Business request] --> B[Plan steps]
+    B --> C[Search company knowledge]
+    B --> D[Validate and call tools]
+    C --> E[Check evidence and policy]
+    D --> E
+    E -->|Sensitive action| F[Wait for approver]
+    F --> G[Execute approved action]
+    E -->|Read-only workflow| H[Structured answer with citations]
+    G --> H
+```
+
+## What you can do
+
+- **Ask in plain language:** Submit a question or action request from the workspace.
+- **Search enterprise knowledge:** Upload text-based PDFs and retrieve relevant passages with page references.
+- **Apply purchase policy:** Extract policy rules from a PDF, review them, then use active policies when checking a purchase.
+- **Use business tools:** Look up leave balances and regional sales, retrieve a dated exchange rate from Frankfurter, or prepare a purchase order.
+- **Require human approval:** Sensitive actions such as purchase orders and emails are held until the required approver approves them. The approver’s configured role is checked by the backend.
+- **Inspect the workflow:** Review plans, tool results, approval history, citations, audit events, and quality metrics in the interface.
+- **Check answer grounding:** Responses are checked for citation and number support, with a warning when the evidence may not support a claim.
+- **Handle failures clearly:** Invalid plans fail closed; retrieval and tool failures are recorded and surfaced in the request status.
+
+## Technology
+
+| Area | Tools |
+| --- | --- |
+| Frontend | React 18, Vite, Tailwind CSS |
+| API | Python 3.11, FastAPI, Pydantic |
+| Agent and model | Groq API with structured planning output |
+| Document search | PyPDF, Sentence Transformers, ChromaDB |
+| Policies and audit data | SQLite |
+| External data | Frankfurter reference exchange-rate API |
+| Deployment | Docker, Render Blueprint |
+
+## Try the demo
+
+1. Open the [live app](https://intelliflow-pcmi.onrender.com) and sign in with an approver account configured for the demo.
+2. In **Knowledge base**, upload `sample_docs/company_policy.pdf`.
+3. In **Policies**, extract the policy from the uploaded document and review it. Only an active policy can be used for a purchase.
+4. Create this request:
+
+   > What approvals do we need to buy 2 laptops at $1,000 each? Create the purchase order.
+
+5. Follow the approval steps shown in the app. The purchase order should execute only after the required policy and business approvals are satisfied.
+6. Open the request details to inspect the plan, citations, approval history, tool result, and grounding check.
+
+For a quick read-only tool example, ask for the latest USD to EUR reference exchange rate. The result includes its observation date and comes from Frankfurter.
+
+## Run locally
+
+### Requirements
+
+- Python 3.10 or newer
+- Node.js 20 or newer
+- A Groq API key for running real requests
+
+### 1. Configure the backend
+
+From the repository root:
+
 ```bash
 cd backend
-python -m venv venv && source venv/bin/activate      # Windows: venv\Scripts\activate
+python -m venv venv
+source venv/bin/activate        # Windows PowerShell: .\venv\Scripts\Activate.ps1
 pip install -r requirements.txt
-cp .env.example .env                                  # then set GROQ_API_KEY in .env
-uvicorn main:app --reload                             # http://localhost:8000/docs
+cp .env.example .env            # Windows: copy .env.example .env
 ```
-**Frontend** (Node 18+)
+
+Edit `backend/.env` and set `GROQ_API_KEY`. Configure `APPROVER_USERS` as a JSON object whose accounts each have a username, a password of at least 12 characters, and a role. Use unique demo passwords and keep this file private.
+
+Example shape (replace every example password):
+
+```dotenv
+APPROVER_USERS={"reviewer":{"password":"replace-with-a-unique-password","role":"reviewer"},"team_lead":{"password":"replace-with-another-password","role":"team lead"},"department_head":{"password":"replace-with-a-third-password","role":"department head"},"finance_director":{"password":"replace-with-a-fourth-password","role":"finance director"}}
+```
+
+Start the API:
+
+```bash
+uvicorn main:app --reload
+```
+
+The API runs at `http://localhost:8000`; its interactive API reference is at `http://localhost:8000/docs`.
+
+### 2. Start the frontend
+
+In a second terminal, from the repository root:
+
 ```bash
 cd frontend
 npm install
-npm run dev                                           # http://localhost:5173
-```
-**Tests:** `cd backend && pytest` (uses a fake LLM, no API key or credits needed)
-
-**RAG tuning** (optional environment variables):
-
-- `RAG_CHUNK_SIZE` — maximum chunk length in characters (default `800`).
-- `RAG_CHUNK_OVERLAP` — overlap between chunks in characters (default `100`).
-- `RAG_MIN_RELEVANCE` — minimum normalized retrieval relevance from `0` to `1` (default `0.30`; higher is stricter).
-- `RAG_EMBEDDING_MODEL` — Sentence Transformers model name (default `all-MiniLM-L6-v2`).
-
-**Approver accounts:** set `APPROVER_USERS` in `backend/.env` to a JSON object that maps each username to a password and assigned role. For example:
-
-```dotenv
-APPROVER_USERS={"reviewer":{"password":"use-a-unique-long-password","role":"reviewer"},"team_lead":{"password":"use-a-different-long-password","role":"team lead"},"department_head":{"password":"use-another-long-password","role":"department head"},"finance_director":{"password":"use-a-fourth-long-password","role":"finance director"}}
+npm run dev
 ```
 
-Workspace data and request, document, policy, and approval endpoints require a configured account. The health check remains public for the hosting platform. Restart the backend after changing this setting. For a real deployment, serve the app over HTTPS; this MVP uses HTTP Basic credentials and does not connect to an organizational identity provider.
+Open `http://localhost:5173`. Sign in with one of the accounts in `APPROVER_USERS` to access requests, documents, policies, and metrics.
 
-## Try it
-1. Upload `sample_docs/company_policy.pdf` (regenerate with `python scripts/make_sample_pdf.py`).
-2. Ask: *"What approvals do we need to buy 2 laptops at $1,000 each? Create the purchase order."*
-   → the agent searches the PDF, then **pauses** for your approval before `create_purchase_order` runs.
-3. Check the execution log, citations, and the metrics bar.
+### Run backend tests
 
-You can also ask: *"What is the latest USD to EUR exchange rate?"* The agent can call [Frankfurter's public API](https://frankfurter.dev/) and report its dated reference rate. The API needs no key. These rates are for reference and accounting workflows, not live trading quotes.
+```bash
+cd backend
+pytest -q
+```
 
-## Files (backend/)
-| File | Job |
-|---|---|
-| `main.py` | FastAPI routes |
-| `agent.py` | plan → retrieve/tools → approval → answer |
-| `llm.py` | Groq chat-completions call (JSON mode, 1 retry) |
-| `rag.py` | PyPDF → chunks → ChromaDB + Sentence Transformers |
-| `tools.py` | Business tools; includes a live Frankfurter exchange-rate lookup, while `sensitive=True` actions need approval |
-| `evaluation.py` | Hallucination checks (citations valid, numbers supported, word-overlap score) |
-| `db.py` | SQLite: requests, approval status, logs, documents, metrics |
+The test suite uses a fake model client and does not need a Groq key.
 
-## Failure handling
-Invalid LLM plans fail closed. Transient LLM/network errors are retried once, then the
-request is marked `failed` with the error. Tool failures are logged and fail the request; retrieval failures are logged and the agent reports when evidence is missing.
+## Deploy on Render
 
-## Known limits (MVP)
-No organizational identity-provider integration, most business tools use fake data (the exchange-rate lookup is read-only and external), scanned PDFs not supported, hallucination check is heuristic, first run downloads the
-embedding model (~90 MB), request runs synchronously (UI waits ~5-15 s).
-## Deploy as one service
+The root `Dockerfile` builds and serves the frontend and API together. `render.yaml` defines a free Render web service and its `/health` check.
 
-The root `Dockerfile` builds the frontend and backend together. `render.yaml` configures a free Render web service. The Vite development proxy uses `/api`; the production frontend calls the API on the same host.
+1. Create a Blueprint from the public GitHub repository, using the `main` branch and the root `render.yaml` file.
+2. Set `GROQ_API_KEY` and `APPROVER_USERS` as private environment values in Render. Never commit either value.
+3. Deploy and open the service URL shown in the Render dashboard.
 
-For a free demo, create a Render Blueprint from this GitHub repository and provide `GROQ_API_KEY` and `APPROVER_USERS` as private environment values in Render. Do not commit either value. The first start downloads the embedding model (~90 MB), so startup can take several minutes and available memory may limit the service. Free services sleep when idle, and local files can be cleared on restart or spin-down. Treat uploaded documents, the SQLite database, and the Chroma index as temporary demo data. See [Render free service limitations](https://render.com/docs/free).
+The free demo can sleep when idle. Its local database, uploaded documents, and search index are temporary and may be cleared after a restart or spin-down. The first start may take several minutes while the embedding model is downloaded. See [Render’s free service limitations](https://render.com/docs/free).
 
-Render checks `/health`; the app is served over the same HTTPS origin. The health endpoint is public; workspace and approval APIs require configured sign-in.
+## Project structure
+
+```text
+.
+├── backend/
+│   ├── agent.py             # Planning, retrieval, approvals, and responses
+│   ├── auth.py              # Role-based approver identity for the demo
+│   ├── db.py                # SQLite request, policy, and audit records
+│   ├── evaluation.py        # Citation and grounding checks
+│   ├── main.py              # FastAPI endpoints and static app serving
+│   ├── policy*.py           # Policy extraction, storage, and validation
+│   ├── rag.py               # PDF parsing, embeddings, and retrieval
+│   ├── tools.py             # Tool schemas, validation, and integrations
+│   └── tests/               # Backend test suite
+├── frontend/                # React and Vite application
+├── sample_docs/             # Sample purchase policy PDF
+├── scripts/                 # Sample document utilities
+├── Dockerfile               # Combined frontend and backend image
+└── render.yaml              # Render Blueprint configuration
+```
+
+## Demo scope and limitations
+
+- Approver accounts are configured through environment variables. This is a small demo identity layer, not company single sign-on or an organizational identity provider.
+- Purchase orders are generated as demo records, and email sending is simulated. No real order or email is sent.
+- Leave balances and sales summaries use sample data; exchange rates are fetched from an external public API.
+- Scanned or image-only PDFs are not supported; PDFs need selectable text.
+- The grounding check is a heuristic and should be reviewed by a person.
+- Render’s free instance is intended for demonstration. Do not use this setup for real company data or production transactions.

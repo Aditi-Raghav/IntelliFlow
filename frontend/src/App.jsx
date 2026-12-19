@@ -148,7 +148,7 @@ function Sidebar({ page, setPage, requests, health }) {
       <div className="sidebar-spacer" />
       <div className="workspace-card">
         <div className="workspace-avatar">AC</div>
-        <div className="workspace-meta"><strong>Company workspace</strong><span>Local development</span></div>
+        <div className="workspace-meta"><strong>Company workspace</strong><span>Workflows and Approvals</span></div>
         <Icon name="dots" size={18} />
       </div>
       <div className="sidebar-footer"><span className={`connection-indicator ${health ? "online" : "offline"}`} />API {health ? "connected" : "unavailable"}</div>
