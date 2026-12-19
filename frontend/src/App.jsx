@@ -59,16 +59,16 @@ const NAV_ITEMS = [
 ];
 
 const EXAMPLES = [
-  "How many vacation days does Alice have left, and what is our carry-forward policy?",
-  "What approvals do we need to buy 2 laptops at $1,000 each? Create the purchase order.",
-  "What is the latest USD to EUR exchange rate?",
+  { label: "Check a policy", prompt: "How many vacation days does Alice have left, and what is our carry-forward policy?" },
+  { label: "Prepare a purchase", prompt: "What approvals do we need to buy 2 laptops at $1,000 each? Create the purchase order." },
+  { label: "Check an exchange rate", prompt: "What is the latest USD to EUR exchange rate?" },
 ];
 
 const PAGE_COPY = {
-  overview: ["Overview", "A clear view of workflow health, approvals, and recent activity."],
-  requests: ["Requests", "Review agent plans, approvals, results, and execution history."],
-  knowledge: ["Knowledge base", "Manage indexed documents used to ground workflow answers."],
-  policies: ["Policies", "Review extracted business rules before they can govern purchases."],
+  overview: ["Overview", "Monitor requests, approval queues, quality metrics, and recent activity."],
+  requests: ["Requests", "Inspect plans, approvals, evidence, tool results, and audit history."],
+  knowledge: ["Knowledge base", "Upload PDFs for grounded answers and purchase rule extraction."],
+  policies: ["Policies", "Review and activate purchase rules before they can be applied."],
 };
 
 function Icon({ name, size = 18 }) {
@@ -134,12 +134,12 @@ function Sidebar({ page, setPage, requests, health }) {
     <aside className="sidebar">
       <div className="brand-lockup">
         <div className="brand-mark"><Icon name="shield" size={21} /></div>
-        <div><strong>Workflow</strong><span>OPERATIONS CONSOLE</span></div>
+        <div><strong>IntelliFlow</strong><span>OPERATIONS CONSOLE</span></div>
       </div>
       <div className="workspace-label">WORKSPACE</div>
       <nav className="side-nav" aria-label="Main navigation">
         {NAV_ITEMS.map((item) => (
-          <button key={item.id} type="button" className={`nav-item ${page === item.id ? "active" : ""}`} onClick={() => setPage(item.id)}>
+          <button key={item.id} type="button" title={item.label} className={`nav-item ${page === item.id ? "active" : ""}`} aria-current={page === item.id ? "page" : undefined} onClick={() => setPage(item.id)}>
             <Icon name={item.icon} size={18} /><span>{item.label}</span>
             {item.id === "requests" && pending > 0 && <span className="nav-count">{pending}</span>}
           </button>
@@ -154,6 +154,18 @@ function Sidebar({ page, setPage, requests, health }) {
       <div className="sidebar-footer"><span className={`connection-indicator ${health ? "online" : "offline"}`} />API {health ? "connected" : "unavailable"}</div>
     </aside>
   );
+}
+
+function MobileNav({ page, setPage, requests }) {
+  const pending = requests.filter((request) => ["pending_approval", "pending_business_approval"].includes(request.status)).length;
+  return <nav className="mobile-nav" aria-label="Main navigation">
+    {NAV_ITEMS.map((item) => (
+      <button key={item.id} type="button" className={`mobile-nav-item ${page === item.id ? "active" : ""}`} aria-current={page === item.id ? "page" : undefined} onClick={() => setPage(item.id)}>
+        <Icon name={item.icon} size={17} /><span>{item.label}</span>
+        {item.id === "requests" && pending > 0 && <span className="nav-count">{pending}</span>}
+      </button>
+    ))}
+  </nav>;
 }
 
 function MetricCard({ label, value, hint, icon, tone = "blue" }) {
@@ -181,9 +193,9 @@ function WorkflowComposer({ onSubmit, busy, onPickExample }) {
   }
   return (
     <form className="composer-card" onSubmit={submit}>
-      <div className="composer-heading"><div><span className="eyebrow">NEW WORKFLOW</span><h2>What would you like to get done?</h2><p>Ask a question or request a business action. Sensitive actions pause for approval.</p></div><div className="composer-spark">✳</div></div>
+      <div className="composer-heading"><div><span className="eyebrow">NEW REQUEST</span><h2>What do you need done?</h2><p>Ask a question or request an action. Sensitive actions wait for approval.</p></div><div className="composer-assurance" title="Sensitive actions require human approval"><Icon name="shield" size={17} /><span className="assurance-copy">Human review<br />before action</span></div></div>
       <textarea value={text} onChange={(event) => setText(event.target.value)} maxLength={10000} rows={3} placeholder="e.g. Check the purchase policy and prepare an order for two laptops…" aria-label="Business request" />
-      <div className="composer-bottom"><div className="example-pills">{EXAMPLES.map((example) => <button key={example} type="button" onClick={() => { setText(example); onPickExample?.(); }}>{example.slice(0, 26)}…</button>)}</div><button className="button button-primary" type="submit" disabled={!text.trim() || busy}>{busy ? <><span className="spinner" />Working…</> : <>Run workflow <Icon name="arrow" size={16} /></>}</button></div>
+      <div className="composer-bottom"><div className="example-pills">{EXAMPLES.map((example) => <button key={example.label} type="button" onClick={() => { setText(example.prompt); onPickExample?.(); }}>{example.label}</button>)}</div><button className="button button-primary" type="submit" disabled={!text.trim() || busy}>{busy ? <><span className="spinner" />Working…</> : <>Run request <Icon name="arrow" size={16} /></>}</button></div>
     </form>
   );
 }
@@ -272,7 +284,7 @@ function RequestDetail({ request, onRefresh, notify, approver, onSignIn }) {
 
       {request.plan && <section className="detail-section"><SectionTitle title="Execution plan" description={request.plan.reasoning} /><ol className="plan-list">{request.plan.steps.map((step, index) => <li key={`${step.type}-${index}`}><span className={`plan-marker ${step.type === "tool" ? "tool" : "retrieve"}`}>{step.type === "tool" ? "T" : "R"}</span><div><strong>{step.type === "retrieve" ? "Document retrieval" : step.tool.replaceAll("_", " ")}</strong><p>{step.type === "retrieve" ? step.query : JSON.stringify(step.args)}</p></div></li>)}</ol></section>}
 
-      {request.answer && <section className="detail-section answer-section"><SectionTitle title="Workflow result" />
+      {request.answer && <section className="detail-section answer-section"><SectionTitle title="Request result" />
         <div className="answer-summary"><div className="answer-check"><Icon name={check?.flagged ? "alert" : "check"} size={17} /></div><div><strong>{request.answer.summary}</strong><p>{request.answer.details}</p></div></div>
         {check && <div className={`evidence-banner ${check.flagged ? "warning" : "good"}`}><span className="evidence-pill">{check.status?.replaceAll("_", " ") || (check.flagged ? "Review evidence" : "Grounded")}</span><span>Grounding {formatPercent(check.grounding_score)}</span>{check.retrieval_relevance != null && <span>Retrieval {formatPercent(check.retrieval_relevance)}</span>}{check.issues?.length > 0 && <p>{check.issues.join(" · ")}</p>}</div>}
         {request.answer.citations?.length > 0 && <div className="citation-list">{request.answer.citations.map((citation) => <details className="citation-card" key={`${citation.chunk_id || citation.id}`}><summary><span className="citation-number">[{citation.id}]</span><span><strong>{citation.source}</strong><small>Page {citation.page}{citation.relevance != null ? ` · ${formatPercent(citation.relevance)} relevance` : ""}</small></span><Icon name="arrow" size={15} /></summary><blockquote>{citation.snippet}</blockquote>{citation.chunk_id && <small className="chunk-ref">Source chunk · {citation.chunk_id}</small>}</details>)}</div>}
@@ -305,7 +317,7 @@ function Overview({ metrics, requests, setPage, selectRequest, notify, refresh, 
         {pending.length === 0 ? <div className="empty-inline"><span className="empty-icon"><Icon name="check" size={20} /></span><div><strong>All clear</strong><p>No pending approvals right now.</p></div></div> : <div className="attention-list">{pending.slice(0, 4).map((request) => <button className="attention-row" type="button" key={request.id} onClick={() => { selectRequest(request.id); setPage("requests"); }}><span className={`attention-icon ${request.status === "pending_business_approval" ? "purple" : "amber"}`}><Icon name={request.status === "pending_business_approval" ? "shield" : "inbox"} size={17} /></span><span className="attention-copy"><strong>{request.text}</strong><small>#{request.id} · {statusLabel(request.status)}{request.business_approval?.requirement?.required_role ? ` · ${request.business_approval.requirement.required_role}` : ""}</small></span><Icon name="arrow" size={15} /></button>)}</div>}
       </section>
       <section className="surface-card">
-        <SectionTitle title="Recent activity" description="Latest workflow runs." action={<button className="text-button" onClick={() => setPage("requests")}>View all <Icon name="arrow" size={14} /></button>} />
+        <SectionTitle title="Recent activity" description="Latest requests." action={<button className="text-button" onClick={() => setPage("requests")}>View all <Icon name="arrow" size={14} /></button>} />
         {recent.length === 0 ? <div className="empty-inline"><span className="empty-icon"><Icon name="clock" size={20} /></span><div><strong>No activity yet</strong><p>Your requests will appear here.</p></div></div> : <div className="activity-list">{recent.map((request) => <button type="button" className="activity-row" key={request.id} onClick={() => { selectRequest(request.id); setPage("requests"); }}><span className={`activity-mark ${request.status === "completed" ? "success" : request.status === "failed" ? "failure" : "pending"}`}><Icon name={request.status === "completed" ? "check" : request.status === "failed" ? "alert" : "clock"} size={15} /></span><span className="activity-copy"><strong>{request.text}</strong><small>#{request.id} · {formatDate(request.created_at)}</small></span><StatusBadge status={request.status} /></button>)}</div>}
       </section>
     </div>
@@ -316,11 +328,11 @@ function RequestsPage({ requests, selectedId, setSelectedId, onRefresh, notify, 
   const [filter, setFilter] = useState("all");
   const [query, setQuery] = useState("");
   const filtered = useMemo(() => requests.filter((request) => (filter === "all" || request.status === filter) && request.text.toLowerCase().includes(query.toLowerCase())), [requests, filter, query]);
-  const selected = requests.find((request) => request.id === selectedId) || filtered[0] || requests[0];
+  const selected = filtered.find((request) => request.id === selectedId) || filtered[0] || null;
   const filters = [["all", "All"], ["pending_approval", "Action approval"], ["pending_business_approval", "Business approval"], ["completed", "Completed"], ["failed", "Failed"], ["rejected", "Rejected"]];
   return <div className="request-workspace">
     <section className="request-list-panel">
-      <div className="request-list-heading"><div><h2>All requests</h2><p>{requests.length} total workflow runs</p></div><IconButton label="Refresh requests" icon="refresh" onClick={onRefresh} /></div>
+      <div className="request-list-heading"><div><h2>All requests</h2><p>{requests.length} total requests</p></div><IconButton label="Refresh requests" icon="refresh" onClick={onRefresh} /></div>
       <label className="search-field"><Icon name="search" size={16} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search requests" /></label>
       <div className="filter-chips">{filters.map(([value, label]) => <button type="button" key={value} className={filter === value ? "active" : ""} onClick={() => setFilter(value)}>{label}</button>)}</div>
       <div className="request-summaries">{filtered.length === 0 ? <div className="empty-state small"><strong>No matching requests</strong><p>Try a different filter or search.</p></div> : filtered.map((request) => <RequestSummary key={request.id} request={request} selected={selected?.id === request.id} onClick={() => setSelectedId(request.id)} />)}</div>
@@ -543,8 +555,8 @@ function App() {
   return <div className="app-shell">
     <Sidebar page={page} setPage={setPage} requests={requests} health={health} />
     <div className="app-main">
-      <header className="topbar"><div className="mobile-brand"><div className="brand-mark"><Icon name="shield" size={18} /></div><strong>Workflow</strong></div><div className="breadcrumb"><span>Workspace</span><span className="breadcrumb-slash">/</span><strong>{title}</strong></div><div className="topbar-actions"><span className={`api-status ${health ? "online" : "offline"}`}><span className="status-dot" />{health ? "Backend connected" : "Backend offline"}</span><IconButton label="Refresh workspace" icon="refresh" onClick={refresh} disabled={loading} />{approver ? <div className="approver-chip"><span className="approver-avatar">{approver.username.slice(0, 1).toUpperCase()}</span><span className="approver-chip-copy"><strong>{approver.username}</strong><small>{approver.role}</small></span><button className="text-button sign-out-button" onClick={signOut}>Sign out</button></div> : <button className="button button-secondary approver-login-button" onClick={() => setLoginOpen(true)}>Approver sign in</button>}<button className="button button-primary top-new-button" onClick={() => setPage("requests")}><Icon name="plus" size={16} />New request</button></div></header>
-      <main className="page-content"><div className="page-heading"><div><div className="eyebrow">AGENTIC WORKFLOW</div><h1>{title}</h1><p>{subtitle}</p></div>{page === "requests" && <span className="heading-count">{requests.length} runs</span>}</div>
+      <header className="topbar"><div className="mobile-brand"><div className="brand-mark"><Icon name="shield" size={18} /></div><strong>IntelliFlow</strong></div><div className="breadcrumb"><span>Workspace</span><span className="breadcrumb-slash">/</span><strong>{title}</strong></div><div className="topbar-actions"><span className={`api-status ${health ? "online" : "offline"}`}><span className="status-dot" />{health ? "Backend connected" : "Backend offline"}</span><IconButton label="Refresh workspace" icon="refresh" onClick={refresh} disabled={loading} />{approver ? <div className="approver-chip"><span className="approver-avatar">{approver.username.slice(0, 1).toUpperCase()}</span><span className="approver-chip-copy"><strong>{approver.username}</strong><small>{approver.role}</small></span><button className="text-button sign-out-button" onClick={signOut}>Sign out</button></div> : <button className="button button-secondary approver-login-button" onClick={() => setLoginOpen(true)}>Approver sign in</button>}<button className="button button-primary top-new-button" onClick={() => setPage("requests")}><Icon name="plus" size={16} />New request</button></div><MobileNav page={page} setPage={setPage} requests={requests} /></header>
+      <main className="page-content"><div className="page-heading"><div><div className="eyebrow">INTELLIFLOW WORKSPACE</div><h1>{title}</h1><p>{subtitle}</p></div>{page === "requests" && <span className="heading-count">{requests.length} requests</span>}</div>
         {page === "overview" && <Overview metrics={metrics} requests={requests} setPage={setPage} selectRequest={setSelectedId} notify={notify} refresh={refresh} busy={busy} onSubmit={submitRequest} />}
         {page === "requests" && <><div className="request-composer-wrap"><WorkflowComposer onSubmit={submitRequest} busy={busy} /></div><RequestsPage requests={requests} selectedId={selectedId} setSelectedId={setSelectedId} onRefresh={refresh} notify={notify} approver={approver} onSignIn={() => setLoginOpen(true)} /></>}
         {page === "knowledge" && <KnowledgePage documents={documents} onUpload={uploadDocument} onExtract={extractPolicy} busy={busy} />}
